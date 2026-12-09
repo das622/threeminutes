@@ -216,16 +216,17 @@ const httpServer = createServer((request, response) => {
 });
 
 let nextHandler = () => {};
-const app = next({ dev, hostname, port, httpServer });
+const app = next({ dev, port, httpServer });
 nextHandler = app.getRequestHandler();
 const webSocketServer = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 
 httpServer.on("upgrade", (request, socket, head) => {
-  const pathname = new URL(request.url ?? "/", `http://${request.headers.host}`).pathname;
+  const host = request.headers.host || "localhost";
+  const pathname = new URL(request.url ?? "/", `http://${host}`).pathname;
   if (pathname !== "/ws") return;
 
   const origin = request.headers.origin;
-  if (origin) {
+  if (origin && request.headers.host) {
     let sameOrigin = false;
     try {
       sameOrigin = new URL(origin).host === request.headers.host;
@@ -258,6 +259,6 @@ webSocketServer.on("connection", (socket) => {
 });
 
 await app.prepare();
-httpServer.listen(port, hostname, () => {
-  console.log(`ThreeMinutes listening at http://${hostname}:${port}`);
+httpServer.listen(port, () => {
+  console.log(`ThreeMinutes listening on port ${port} (dual-stack)`);
 });
